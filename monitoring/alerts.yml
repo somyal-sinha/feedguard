@@ -6,7 +6,7 @@ groups:
   - name: feedguard
     rules:
       - alert: FeedHandlerDown
-        expr: up{job="feedguard"} == 0
+        expr: up{job=~"feedguard|feedguard-oms"} == 0
         for: 5s
         labels: {severity: critical}
         annotations:
@@ -80,3 +80,59 @@ groups:
         annotations:
           summary: "Malformed packets on line {{ $labels.line }}: wrong group/port or protocol version"
           runbook: "docs/runbooks.md#feedlinedecodeerrors"
+
+  - name: feedguard-order-entry
+    rules:
+      - alert: QuotesPulled
+        expr: feedguard_oms_quotes_pulled == 1
+        for: 1s
+        labels: {severity: critical}
+        annotations:
+          summary: "Kill switch active on {{ $labels.instance }}: all quotes cancelled because market data is not trusted"
+          runbook: "docs/runbooks.md#quotespulled"
+
+      - alert: OrderSessionDown
+        expr: feedguard_oms_session_up == 0
+        for: 3s
+        labels: {severity: critical}
+        annotations:
+          summary: "FIX order session from {{ $labels.instance }} is not logged on: cannot trade or cancel"
+          runbook: "docs/runbooks.md#ordersessiondown"
+
+      - alert: OrdersUnacknowledged
+        expr: feedguard_oms_oldest_pending_ack_ms > 1000
+        for: 1s
+        labels: {severity: critical}
+        annotations:
+          summary: "Orders waiting > 1s for an acknowledgement: our state of the market is unknown"
+          runbook: "docs/runbooks.md#ordersunacknowledged"
+
+      - alert: OrderSessionFlapping
+        expr: increase(feedguard_oms_disconnects_total[10m]) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: "Order session dropped {{ $value }} times in 10 minutes"
+          runbook: "docs/runbooks.md#ordersessionflapping"
+
+      - alert: OrderSessionSeqGap
+        expr: increase(feedguard_oms_seq_gaps_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Inbound FIX sequence gap recovered by ResendRequest: messages were lost in transit"
+          runbook: "docs/runbooks.md#ordersessionseqgap"
+
+      - alert: OrderRejectRateHigh
+        expr: sum by (instance) (rate(feedguard_oms_rejects_total[1m])) / sum by (instance) (rate(feedguard_oms_orders_sent_total[1m])) > 0.05
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of orders rejected on {{ $labels.instance }}"
+          runbook: "docs/runbooks.md#orderrejectratehigh"
+
+      - alert: OrderAckLatencyHigh
+        expr: histogram_quantile(0.99, sum by (instance, le) (rate(feedguard_oms_ack_latency_ms_bucket[1m]))) > 50
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "p99 order acknowledgement latency {{ $value | humanize }} ms"
+          runbook: "docs/runbooks.md#orderacklatencyhigh"

@@ -89,3 +89,56 @@ sysctl net.core.rmem_max                                               # can SO_
 ## FeedLineDecodeErrors
 **Impact:** warning. Packets that are not valid feed packets are arriving on a feed group.
 **Act:** capture them (`tcpdump -X`). Usual causes: a protocol version bump at the venue (check release notes and the handler version), or another application publishing to the same group and port.
+
+---
+
+# Order entry (FIX session) runbooks
+
+Quick commands:
+
+```bash
+python3 -m feedguard top                          # feed + order session on one screen
+curl -s localhost:9102/health | jq                # OMS health and reasons
+curl -s localhost:9102/events?n=30 | jq           # session events: gaps, resends, timeouts, quote pulls
+python3 -m feedguard verify-orders                # OMS view of every order == gateway view?
+ss -tnpi '( dport = :30300 )'                     # TCP state, rtt, retransmits on the FIX connection
+```
+
+## QuotesPulled
+**Impact:** critical, but working as designed. Market data is not trusted (feed down, a gap not closing, or the book being rebuilt), so the OMS cancelled every live order and is not sending new ones. We are out of the market.
+**Confirm:** `/health` on the OMS shows `quotes pulled: <reason>`. The reason comes from the feed handler's `/health`.
+**Act:** fix the market-data problem. Follow FeedDown, FeedGapStuck or FeedSnapshotRecovery. Quoting resumes **automatically** once the handler reports `book_trusted`. Do not override the kill switch while the book is untrusted. Check that `open_orders` reached 0. If it didn't, the cancels themselves are stuck: see OrdersUnacknowledged.
+In the [kill switch drill](postmortems/2026-12-19-feed-kill-switch-and-hung-gateway.md), all 39 open quotes were cancelled 0.80 s after both lines went dark.
+**Escalate:** tell the desk immediately that we are flat and why.
+
+## OrderSessionDown
+**Impact:** critical. We cannot send orders and, more importantly, **cannot cancel** the orders already resting at the exchange.
+**Confirm:** `/events` gives the reason: `heartbeat timeout` (the gateway stopped responding), `connection reset`, `no Logon reply`, `MsgSeqNum too low`, or a `peer_logout` with text.
+**Act:**
+1. `connect_failed`: run `nc -vz <gw> <port>` and `ip route get <gw>`, and check firewall rules. Is the venue's session window open?
+2. Repeated `no Logon reply`: the gateway accepts TCP but not our logon. That means the gateway is hung, or our CompID or password is wrong. Call the venue.
+3. `MsgSeqNum too low`: the two sides disagree about history, usually because a side was restarted with reset sequence numbers. Agree with the venue on a sequence reset. **Never reset sequence numbers on our side alone.**
+4. While the session is down, ask the venue's support desk to **cancel our open orders on their side**, or rely on cancel-on-disconnect if the venue offers it.
+**Escalate:** right away to the venue and the desk.
+
+## OrdersUnacknowledged
+**Impact:** critical. Orders are in an unknown state: they may be live at the exchange without our knowledge.
+**Act:** check whether the session is up (`OrderSessionDown`), whether acks are just slow (`OrderAckLatencyHigh`), or whether the gateway is hung (TestRequests unanswered). Unacked orders still pending after the session recovers are resolved by resend. Run `verify-orders` to confirm nothing is missing.
+
+## OrderSessionFlapping
+**Impact:** warning. Every reconnect forces a resend, and while the session is down we cannot cancel.
+**Act:** look at `ss -ti` for TCP retransmits and RTT, check the interface counters (`ip -s link`), and grep the events for the disconnect reasons. If every reason is the same (for example heartbeat timeout), check whether the heartbeat interval is too tight for the network, or whether either process is pausing (CPU, GC).
+
+## OrderSessionSeqGap
+**Impact:** warning. Messages from the gateway were lost and recovered with ResendRequest (PossDup). Nothing is lost if `gap_filled` follows.
+**Act:** confirm `gap_filled` follows each `seq_gap` in `/events`. A one-off gap is noise. Repeated gaps point to a network or venue problem: open a ticket quoting the sequence ranges.
+
+## OrderRejectRateHigh
+**Impact:** warning, which can become critical. The rejects carry their reason as a label: `sum by (reason) (rate(feedguard_oms_rejects_total[5m]))`.
+- `throttle exceeded`: we are sending faster than our message rate limit, possibly a runaway strategy. Consider stopping it.
+- `risk limit breached`: a pre-trade risk limit at the venue or broker. Check positions and limits with the desk.
+- `unknown symbol`, `invalid price` or `invalid quantity`: bad reference data, or a strategy bug after a deploy. Roll back.
+**Escalate:** to the strategy owner. Pause the strategy if the rejects are self-inflicted.
+
+## OrderAckLatencyHigh
+**Impact:** warning. Our quotes react slowly. Check our side (CPU, `ss -ti` RTT) against the venue side (their status page, other firms reporting). Compare with market-data latency: if both are high, the shared network path is the likely cause.

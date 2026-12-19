@@ -5,6 +5,9 @@ produce an incident timeline with measured impact. Output feeds the postmortems 
     python3 scripts/gameday.py line-b-outage
     python3 scripts/gameday.py double-line-burst
     python3 scripts/gameday.py slow-line-a
+    python3 scripts/gameday.py hung-gateway
+    python3 scripts/gameday.py session-drop-resend
+    python3 scripts/gameday.py feed-kill-switch
 """
 from __future__ import annotations
 
@@ -83,7 +86,67 @@ def slow_line_a(c: Cluster) -> None:
     say("restore: delay removed")
 
 
-SCENARIOS = {"line-b-outage": line_b_outage, "double-line-burst": double_line_burst, "slow-line-a": slow_line_a}
+def oms_line(c: Cluster) -> str:
+    h = c.oms_health()
+    return (f"oms={h['status']} session={h['session']} open={h['open_orders']} pending_acks={h['pending_acks']} "
+            f"quotes_pulled={h['quotes_pulled']} problems={h['problems']}")
+
+
+def hung_gateway(c: Cluster) -> None:
+    """The gateway process stops responding (TCP stays up, nothing comes back) for 3 s."""
+    time.sleep(2)
+    c.gw(silence_s=3)
+    say("inject: gateway hung for 3 s (accepts bytes, sends nothing)")
+    wait_for(lambda: c.oms_status()["session"]["test_requests_sent"] >= 1, interval=0.01)
+    say("TestRequest sent: " + oms_line(c))
+    wait_for(lambda: c.oms_health()["status"] == "DOWN", interval=0.01)
+    say("detected: " + oms_line(c))
+    wait_for(lambda: c.oms_health()["status"] == "OK", timeout=15, interval=0.01)
+    say("resolved: " + oms_line(c))
+    time.sleep(1)
+
+
+def session_drop_resend(c: Cluster) -> None:
+    """Gateway loses 10 outbound execution reports, then the TCP connection is reset."""
+    time.sleep(2)
+    c.gw(lose_next=10)
+    say("inject: gateway drops the next 10 outbound execution reports")
+    wait_for(lambda: c.oms_status()["session"]["possdup_received"] >= 10, interval=0.01)
+    say("recovered by ResendRequest: " + oms_line(c))
+    time.sleep(1)
+    c.gw(drop_connection=1)
+    say("inject: TCP connection reset")
+    wait_for(lambda: c.oms_status()["disconnects"] >= 1, interval=0.01)
+    say("detected: " + oms_line(c))
+    wait_for(lambda: c.oms_health()["status"] == "OK", interval=0.01)
+    say("resolved: " + oms_line(c))
+    time.sleep(1)
+
+
+def feed_kill_switch(c: Cluster) -> None:
+    """Both market-data lines go dark for 2 s while the OMS is quoting."""
+    time.sleep(2)
+    say("before: " + oms_line(c))
+    c.fault(line="A", down="true")
+    c.fault(line="B", down="true")
+    say("inject: market data lines A and B down")
+    wait_for(lambda: c.oms_health()["quotes_pulled"], interval=0.01)
+    say("kill switch: " + oms_line(c))
+    wait_for(lambda: c.oms_health()["open_orders"] == 0, interval=0.01)
+    say("all quotes cancelled: " + oms_line(c))
+    time.sleep(1.5)
+    c.fault(line="A", down="false")
+    c.fault(line="B", down="false")
+    say("restore: lines up")
+    wait_for(lambda: not c.oms_health()["quotes_pulled"], interval=0.01)
+    say("quoting resumed: " + oms_line(c))
+    time.sleep(1)
+
+
+SCENARIOS = {"line-b-outage": line_b_outage, "double-line-burst": double_line_burst, "slow-line-a": slow_line_a,
+             "hung-gateway": hung_gateway, "session-drop-resend": session_drop_resend,
+             "feed-kill-switch": feed_kill_switch}
+ORDER_SCENARIOS = {"hung-gateway", "session-drop-resend", "feed-kill-switch"}
 
 
 def main() -> int:
@@ -93,13 +156,27 @@ def main() -> int:
     a = ap.parse_args()
     logs = tempfile.mkdtemp(prefix=f"gameday-{a.scenario}-")
     window = 500 if a.scenario == "double-line-burst" else 200_000
-    c = Cluster(rate=a.rate, window=window, log_dir=logs, log_level="INFO")
+    orders = a.scenario in ORDER_SCENARIOS
+    c = Cluster(rate=a.rate, window=window, log_dir=logs, log_level="INFO", orders=orders)
     say(f"cluster up: rate={a.rate} msg/s window={window}; logs in {logs}")
     try:
         SCENARIOS[a.scenario](c)
         rc, v = c.verify()
         st = c.status()
         say(f"verification: {v['result']} at seq {v['exchange']['seq']} ({v['exchange']['orders']} live orders)")
+        if orders:
+            rc2, vo = c.verify_orders()
+            rc = rc or rc2
+            say(f"order verification: {vo['result']} ({vo['gateway']['orders']} orders, by status {vo['gateway']['by_status']})")
+            print("\n--- oms events ---")
+            for e in c.oms_events():
+                ts = e.pop("ts")
+                print(f"T+{ts - T0:6.2f}s  {json.dumps(e)}")
+            o = c.oms_status()
+            print("\n--- oms summary ---")
+            print(json.dumps({k: o[k] for k in ("orders_sent", "acks", "rejects", "fills", "cancels", "disconnects",
+                                                "quote_pulls", "ack_ms_p50", "ack_ms_p99")} | {"session": o["session"]}, indent=1))
+            return rc
         print("\n--- handler events ---")
         for e in c.events():
             ts = e.pop("ts")

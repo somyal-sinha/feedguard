@@ -12,3 +12,9 @@ scrape_configs:
         labels:
           feed: sim-equities
           site: dev
+  - job_name: feedguard-oms
+    static_configs:
+      - targets: ["host.docker.internal:9102"]
+        labels:
+          session: TRADER1-FGGW
+          site: dev

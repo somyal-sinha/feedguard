@@ -1,5 +1,5 @@
 {
- "title": "FeedGuard \u2014 market data feed",
+ "title": "FeedGuard \u2014 market data & order entry",
  "uid": "feedguard",
  "schemaVersion": 39,
  "refresh": "1s",
@@ -13,6 +13,17 @@
  ],
  "panels": [
   {
+   "type": "row",
+   "title": "Market data",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
    "title": "Feed health",
    "type": "stat",
    "datasource": {
@@ -21,7 +32,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 0,
+    "y": 1,
     "w": 4,
     "h": 5
    },
@@ -87,7 +98,7 @@
    },
    "gridPos": {
     "x": 4,
-    "y": 0,
+    "y": 1,
     "w": 5,
     "h": 5
    },
@@ -145,7 +156,7 @@
    },
    "gridPos": {
     "x": 9,
-    "y": 0,
+    "y": 1,
     "w": 5,
     "h": 5
    },
@@ -188,7 +199,7 @@
    },
    "gridPos": {
     "x": 14,
-    "y": 0,
+    "y": 1,
     "w": 5,
     "h": 5
    },
@@ -223,7 +234,7 @@
    }
   },
   {
-   "title": "Live orders",
+   "title": "Live orders in book",
    "type": "stat",
    "datasource": {
     "type": "prometheus",
@@ -231,7 +242,7 @@
    },
    "gridPos": {
     "x": 19,
-    "y": 0,
+    "y": 1,
     "w": 5,
     "h": 5
    },
@@ -260,7 +271,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 5,
+    "y": 6,
     "w": 12,
     "h": 7
    },
@@ -291,7 +302,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 5,
+    "y": 6,
     "w": 12,
     "h": 7
    },
@@ -322,7 +333,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 12,
+    "y": 13,
     "w": 12,
     "h": 7
    },
@@ -347,7 +358,7 @@
     },
     {
      "expr": "increase(feedguard_gaps_recovered_total[30s])",
-     "legendFormat": "recovered (retransmit/snapshot)",
+     "legendFormat": "recovered",
      "refId": "C",
      "datasource": {
       "type": "prometheus",
@@ -369,7 +380,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 12,
+    "y": 13,
     "w": 12,
     "h": 7
    },
@@ -409,7 +420,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 19,
+    "y": 20,
     "w": 12,
     "h": 7
    },
@@ -440,7 +451,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 19,
+    "y": 20,
     "w": 12,
     "h": 7
    },
@@ -479,22 +490,33 @@
    }
   },
   {
-   "title": "Seconds since last packet",
-   "type": "timeseries",
+   "type": "row",
+   "title": "Order entry (FIX)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 27,
+    "w": 24,
+    "h": 1
+   }
+  },
+  {
+   "title": "Order session",
+   "type": "stat",
    "datasource": {
     "type": "prometheus",
     "uid": "prom"
    },
    "gridPos": {
     "x": 0,
-    "y": 26,
-    "w": 12,
-    "h": 7
+    "y": 28,
+    "w": 4,
+    "h": 5
    },
    "targets": [
     {
-     "expr": "feedguard_line_last_packet_age_seconds",
-     "legendFormat": "line {{line}}",
+     "expr": "feedguard_oms_session_up",
+     "legendFormat": "",
      "refId": "A",
      "datasource": {
       "type": "prometheus",
@@ -504,13 +526,289 @@
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "s"
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "green",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "DOWN",
+         "color": "red"
+        },
+        "1": {
+         "text": "UP",
+         "color": "green"
+        }
+       }
+      }
+     ]
     },
     "overrides": []
    }
   },
   {
-   "title": "Reorder buffer",
+   "title": "Quoting",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 28,
+    "w": 5,
+    "h": 5
+   },
+   "targets": [
+    {
+     "expr": "feedguard_oms_quotes_pulled",
+     "legendFormat": "",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "QUOTING",
+         "color": "green"
+        },
+        "1": {
+         "text": "PULLED",
+         "color": "red"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   }
+  },
+  {
+   "title": "Open orders",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 9,
+    "y": 28,
+    "w": 5,
+    "h": 5
+   },
+   "targets": [
+    {
+     "expr": "feedguard_oms_open_orders",
+     "legendFormat": "",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   }
+  },
+  {
+   "title": "Oldest unacked order",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 14,
+    "y": 28,
+    "w": 5,
+    "h": 5
+   },
+   "targets": [
+    {
+     "expr": "feedguard_oms_oldest_pending_ack_ms",
+     "legendFormat": "",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "yellow",
+        "value": 250
+       },
+       {
+        "color": "red",
+        "value": 1000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "title": "Disconnects (1h)",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 19,
+    "y": 28,
+    "w": 5,
+    "h": 5
+   },
+   "targets": [
+    {
+     "expr": "increase(feedguard_oms_disconnects_total[1h])",
+     "legendFormat": "",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "yellow",
+        "value": 1
+       },
+       {
+        "color": "red",
+        "value": 4
+       }
+      ]
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "title": "Order flow / s",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 33,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "rate(feedguard_oms_orders_sent_total[10s])",
+     "legendFormat": "sent",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "rate(feedguard_oms_acks_total[10s])",
+     "legendFormat": "acked",
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "rate(feedguard_oms_fills_total[10s])",
+     "legendFormat": "fills",
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "rate(feedguard_oms_cancels_total[10s])",
+     "legendFormat": "cancelled",
+     "refId": "D",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "sum(rate(feedguard_oms_rejects_total[10s]))",
+     "legendFormat": "rejected",
+     "refId": "E",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "title": "Ack latency",
    "type": "timeseries",
    "datasource": {
     "type": "prometheus",
@@ -518,15 +816,113 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 26,
+    "y": 33,
     "w": 12,
     "h": 7
    },
    "targets": [
     {
-     "expr": "feedguard_reorder_buffer_msgs",
-     "legendFormat": "buffered behind gap",
+     "expr": "histogram_quantile(0.5, rate(feedguard_oms_ack_latency_ms_bucket[1m]))",
+     "legendFormat": "p50",
      "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "histogram_quantile(0.99, rate(feedguard_oms_ack_latency_ms_bucket[1m]))",
+     "legendFormat": "p99",
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "title": "Rejects by reason",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 40,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "sum by (reason) (rate(feedguard_oms_rejects_total[1m]))",
+     "legendFormat": "{{reason}}",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ops"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "title": "Session recovery",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prom"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 40,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "expr": "increase(feedguard_oms_seq_gaps_total[1m])",
+     "legendFormat": "seq gaps",
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "increase(feedguard_oms_possdup_received_total[1m])",
+     "legendFormat": "PossDup msgs received",
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "increase(feedguard_oms_test_requests_sent_total[1m])",
+     "legendFormat": "TestRequests",
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     }
+    },
+    {
+     "expr": "increase(feedguard_oms_heartbeat_timeouts_total[1m])",
+     "legendFormat": "heartbeat timeouts",
+     "refId": "D",
      "datasource": {
       "type": "prometheus",
       "uid": "prom"
