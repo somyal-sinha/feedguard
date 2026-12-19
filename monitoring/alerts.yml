@@ -1,0 +1,82 @@
+# Alert rules for FeedGuard. Severity reflects trading impact:
+#   critical - we are trading (or about to trade) on a wrong or stale book
+#   warning  - redundancy lost or recovery is working harder than normal
+# Every alert links to its runbook section in docs/runbooks.md.
+groups:
+  - name: feedguard
+    rules:
+      - alert: FeedHandlerDown
+        expr: up{job="feedguard"} == 0
+        for: 5s
+        labels: {severity: critical}
+        annotations:
+          summary: "Feed handler {{ $labels.instance }} is not responding to scrapes"
+          runbook: "docs/runbooks.md#feedhandlerdown"
+
+      - alert: FeedDown
+        expr: sum by (instance) (feedguard_line_up) == 0
+        for: 2s
+        labels: {severity: critical}
+        annotations:
+          summary: "No market data on either line ({{ $labels.instance }}): book is stale"
+          runbook: "docs/runbooks.md#feeddown"
+
+      - alert: FeedLineDown
+        expr: feedguard_line_up == 0
+        for: 5s
+        labels: {severity: warning}
+        annotations:
+          summary: "Line {{ $labels.line }} silent for {{ $value }}: running without A/B redundancy"
+          runbook: "docs/runbooks.md#feedlinedown"
+
+      - alert: FeedGapStuck
+        expr: feedguard_in_gap == 1
+        for: 2s
+        labels: {severity: critical}
+        annotations:
+          summary: "Sequence gap open for more than 2s on {{ $labels.instance }}: book is stale"
+          runbook: "docs/runbooks.md#feedgapstuck"
+
+      - alert: FeedBookIntegrityError
+        expr: increase(feedguard_book_integrity_errors_total[5m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "Book integrity error on {{ $labels.instance }}: message for unknown order"
+          runbook: "docs/runbooks.md#feedbookintegrityerror"
+
+      - alert: FeedSnapshotRecovery
+        expr: increase(feedguard_snapshots_applied_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Book rebuilt from snapshot on {{ $labels.instance }}: a gap exceeded the retransmit window"
+          runbook: "docs/runbooks.md#feedsnapshotrecovery"
+
+      - alert: FeedRetransmitRateHigh
+        expr: rate(feedguard_retransmit_requests_total[1m]) > 1
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value | humanize }} retransmit requests/s: losing packets on both lines"
+          runbook: "docs/runbooks.md#feedretransmitratehigh"
+
+      - alert: FeedRecoveryFailing
+        expr: increase(feedguard_recovery_failures_total[1m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Retransmission service unreachable from {{ $labels.instance }}: gaps cannot be recovered"
+          runbook: "docs/runbooks.md#feedrecoveryfailing"
+
+      - alert: FeedLineLatencyHigh
+        expr: histogram_quantile(0.99, sum by (instance, line, le) (rate(feedguard_line_latency_us_bucket[1m]))) > 5000
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: "p99 latency on line {{ $labels.line }} is {{ $value | humanize }}us"
+          runbook: "docs/runbooks.md#feedlinelatencyhigh"
+
+      - alert: FeedLineDecodeErrors
+        expr: increase(feedguard_line_decode_errors_total[1m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Malformed packets on line {{ $labels.line }}: wrong group/port or protocol version"
+          runbook: "docs/runbooks.md#feedlinedecodeerrors"

@@ -1,0 +1,13 @@
+[Unit]
+Description=FeedGuard exchange simulator (test environments only)
+After=network-online.target
+
+[Service]
+Type=simple
+User=feedguard
+WorkingDirectory=/opt/feedguard
+ExecStart=/usr/bin/python3 -m feedguard exchange --iface 127.0.0.1 --rate 20000
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

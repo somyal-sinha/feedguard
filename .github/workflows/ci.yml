@@ -1,0 +1,33 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Allow multicast on loopback
+        run: sudo ip link set lo multicast on
+      - name: Unit tests
+        run: python -m unittest -v tests.test_protocol_book_arbiter
+      - name: End-to-end fault-injection tests
+        run: python -m unittest -v tests.test_end_to_end
+      - name: Game-day drills
+        run: |
+          python scripts/gameday.py line-b-outage
+          python scripts/gameday.py double-line-burst
+
+  monitoring-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: promtool check rules
+        run: docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool prom/prometheus:v2.53.0 check rules /m/alerts.yml
+      - name: Dashboard is valid JSON
+        run: python -m json.tool monitoring/grafana/dashboards/feedguard.json > /dev/null
