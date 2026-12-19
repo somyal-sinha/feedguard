@@ -282,8 +282,12 @@ class FeedHandler:
         if self.arb.want_snapshot:
             problems.append("book being rebuilt from snapshot")
         status = "DOWN" if not up else ("DEGRADED" if problems else "OK")
+        # Safe to trade on? A short gap (being filled within ~100 ms) is normal; anything longer is not.
+        gap_age = now - self.arb.gap_open_at if self.arb.in_gap else 0.0
+        trusted = bool(up) and gap_age < 0.1 and not self.arb.want_snapshot
         return {
             "status": status,
+            "book_trusted": trusted,
             "problems": problems,
             "next_seq": self.arb.next_seq,
             "missing_msgs": self.arb.missing,
@@ -348,6 +352,14 @@ class FeedHandler:
                 bid, ask = self.book.bbo(ins)
                 return 200, {"instrument": ins, "bbo": {"bid": bid, "ask": ask}, **self.book.depth(ins, int(q.get("depth", 5)))}
 
+        def bbo(q):
+            with self.lock:
+                out = {}
+                for ins in sorted(self.book.levels):
+                    bid, ask = self.book.bbo(ins)
+                    out[f"SIM{ins}"] = {"bid": bid, "ask": ask}
+                return 200, {"book_trusted": self.health()["book_trusted"], "bbo": out}
+
         def digest(q):
             with self.lock:
                 return 200, {"seq": self.arb.next_seq - 1, "digest": self.book.digest(), "orders": len(self.book.orders)}
@@ -375,5 +387,5 @@ class FeedHandler:
                     "orders": len(self.book.orders),
                 }
 
-        return {"/metrics": metrics, "/health": health, "/book": book, "/digest": digest, "/events": events,
+        return {"/metrics": metrics, "/health": health, "/book": book, "/bbo": bbo, "/digest": digest, "/events": events,
                 "/status": status}
