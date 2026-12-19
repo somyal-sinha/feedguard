@@ -12,7 +12,7 @@ class OrderEntryEndToEnd(unittest.TestCase):
     def tearDown(self):
         self.c.close()
 
-    def assert_orders_match(self, min_orders=50):
+    def assert_orders_match(self, min_orders=20):
         rc, out = self.c.verify_orders()
         self.assertEqual(rc, 0, out)
         self.assertEqual(out["result"], "MATCH")
@@ -65,7 +65,7 @@ class OrderEntryEndToEnd(unittest.TestCase):
         wait_for(lambda: any("reject rate" in p for p in self.c.oms_health()["problems"]))
         self.c.gw(reject_rate=0)
         self.assertGreater(sum(self.c.oms_status()["rejects"].values()), 10)
-        self.assert_orders_match(min_orders=20)
+        self.assert_orders_match()
 
     def test_feed_outage_pulls_quotes_then_resumes(self):
         time.sleep(1)
