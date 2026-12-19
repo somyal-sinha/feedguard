@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="473" viewBox="0 0 948 473">
+<rect width="100%" height="100%" rx="8" fill="#1e222a"/>
+<rect width="100%" height="26" rx="8" fill="#2c313c"/><rect y="18" width="100%" height="8" fill="#2c313c"/>
+<circle cx="16" cy="13" r="5" fill="#ff5f56"/><circle cx="32" cy="13" r="5" fill="#ffbd2e"/><circle cx="48" cy="13" r="5" fill="#27c93f"/>
+<text x="474.0" y="17" fill="#9aa3b2" font-family="monospace" font-size="12" text-anchor="middle">feedguard top - both lines down: kill switch pulls all quotes</text>
+<g font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13" xml:space="preserve">
+<text x="14" y="47"><tspan fill="#d8dee9">FeedGuard  23:37:08  status </tspan><tspan fill="#ff6b6b" font-weight="bold">DOWN</tspan></text>
+<text x="14" y="64"><tspan fill="#d8dee9">  ! no line is receiving data</tspan></text>
+<text x="14" y="81"><tspan fill="#d8dee9">next_seq 86618  missing 0  msgs/s 0  orders 12921</tspan></text>
+<text x="14" y="98"><tspan fill="#d8dee9">  line A: DOWN  last pkt 1.911s  won 82,800  p99 latency &lt;= 1000 us</tspan></text>
+<text x="14" y="115"><tspan fill="#d8dee9">  line B: DOWN  last pkt 1.91s  won 57  p99 latency &lt;= 2500 us</tspan></text>
+<text x="14" y="132"><tspan fill="#d8dee9">gaps: detected 68  healed by other line 0  recovered 68  (p50 5 ms, p99 100 ms)</tspan></text>
+<text x="14" y="149"><tspan fill="#d8dee9">retransmit: 68 requests, 3760 msgs   snapshots: 0   book errors: 0</tspan></text>
+<text x="14" y="166"></text>
+<text x="14" y="183"><tspan fill="#d8dee9">ORDER SESSION  status </tspan><tspan fill="#f5c542" font-weight="bold">DEGRADED</tspan><tspan fill="#d8dee9">  session ACTIVE  seq out/in 400/535</tspan></text>
+<text x="14" y="200"><tspan fill="#d8dee9">  ! quotes pulled: no line is receiving data</tspan></text>
+<text x="14" y="217"><tspan fill="#d8dee9">orders 232  acks 232  rejects 0  fills 135  cancels 164  open 0  pending acks 0</tspan></text>
+<text x="14" y="234"><tspan fill="#d8dee9">ack latency p50 &lt;= 1 ms  p99 &lt;= 1 ms   disconnects 0  seq gaps 0  quote pulls 1</tspan></text>
+<text x="14" y="251"><tspan fill="#d8dee9">  23:36:58 {&quot;event&quot;: &quot;connected&quot;, &quot;gateway&quot;: &quot;127.0.0.1:40663&quot;, &quot;next_out&quot;: 2}</tspan></text>
+<text x="14" y="268"><tspan fill="#d8dee9">  23:36:58 {&quot;event&quot;: &quot;logon&quot;, &quot;next_in&quot;: 2, &quot;next_out&quot;: 2}</tspan></text>
+<text x="14" y="285"><tspan fill="#d8dee9">  23:37:07 {&quot;event&quot;: &quot;quotes_pulled&quot;, &quot;reason&quot;: &quot;no line is receiving data&quot;, &quot;cancelling&quot;: 40}</tspan></text>
+<text x="14" y="302"></text>
+<text x="14" y="319"><tspan fill="#d8dee9">recent feed events:</tspan></text>
+<text x="14" y="336"><tspan fill="#d8dee9">  23:37:04 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 65757, &quot;end&quot;: 65768, &quot;ms&quot;: 4.307}</tspan></text>
+<text x="14" y="353"><tspan fill="#d8dee9">  23:37:04 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 66205, &quot;count&quot;: 13, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="370"><tspan fill="#d8dee9">  23:37:04 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 66205, &quot;end&quot;: 66217, &quot;ms&quot;: 4.671}</tspan></text>
+<text x="14" y="387"><tspan fill="#d8dee9">  23:37:04 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 66542, &quot;count&quot;: 12, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="404"><tspan fill="#d8dee9">  23:37:04 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 66542, &quot;end&quot;: 66553, &quot;ms&quot;: 4.917}</tspan></text>
+<text x="14" y="421"><tspan fill="#d8dee9">  23:37:04 {&quot;event&quot;: &quot;line_up&quot;, &quot;line&quot;: &quot;B&quot;}</tspan></text>
+<text x="14" y="438"><tspan fill="#d8dee9">  23:37:07 {&quot;event&quot;: &quot;line_stale&quot;, &quot;line&quot;: &quot;A&quot;, &quot;silent_for_s&quot;: 0.676}</tspan></text>
+<text x="14" y="455"><tspan fill="#d8dee9">  23:37:07 {&quot;event&quot;: &quot;line_stale&quot;, &quot;line&quot;: &quot;B&quot;, &quot;silent_for_s&quot;: 0.675}</tspan></text>
+</g></svg>

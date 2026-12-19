@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="490" viewBox="0 0 948 490">
+<rect width="100%" height="100%" rx="8" fill="#1e222a"/>
+<rect width="100%" height="26" rx="8" fill="#2c313c"/><rect y="18" width="100%" height="8" fill="#2c313c"/>
+<circle cx="16" cy="13" r="5" fill="#ff5f56"/><circle cx="32" cy="13" r="5" fill="#ffbd2e"/><circle cx="48" cy="13" r="5" fill="#27c93f"/>
+<text x="474.0" y="17" fill="#9aa3b2" font-family="monospace" font-size="12" text-anchor="middle">feedguard top - order gateway hung: TestRequest, heartbeat timeout</text>
+<g font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13" xml:space="preserve">
+<text x="14" y="47"><tspan fill="#d8dee9">FeedGuard  23:37:13  status </tspan><tspan fill="#5fd068" font-weight="bold">OK</tspan></text>
+<text x="14" y="64"><tspan fill="#d8dee9">next_seq 157745  missing 0  msgs/s 0  orders 19998</tspan></text>
+<text x="14" y="81"><tspan fill="#d8dee9">  line A: UP   last pkt 0.001s  won 128,850  p99 latency &lt;= 2500 us</tspan></text>
+<text x="14" y="98"><tspan fill="#d8dee9">  line B: UP   last pkt 0.001s  won 152  p99 latency &lt;= 10000 us</tspan></text>
+<text x="14" y="115"><tspan fill="#d8dee9">gaps: detected 69  healed by other line 0  recovered 69  (p50 5 ms, p99 500 ms)</tspan></text>
+<text x="14" y="132"><tspan fill="#d8dee9">retransmit: 73 requests, 28742 msgs   snapshots: 0   book errors: 0</tspan></text>
+<text x="14" y="149"></text>
+<text x="14" y="166"><tspan fill="#d8dee9">ORDER SESSION  status </tspan><tspan fill="#ff6b6b" font-weight="bold">DOWN</tspan><tspan fill="#d8dee9">  session LOGON_SENT  seq out/in 491/642</tspan></text>
+<text x="14" y="183"><tspan fill="#d8dee9">  ! order session down for 0.6s (LOGON_SENT)</tspan></text>
+<text x="14" y="200"><tspan fill="#d8dee9">  ! 11 requests unanswered by the gateway, oldest 2116 ms</tspan></text>
+<text x="14" y="217"><tspan fill="#d8dee9">orders 299  acks 298  rejects 0  fills 165  cancels 173  open 40  pending acks 11</tspan></text>
+<text x="14" y="234"><tspan fill="#d8dee9">ack latency p50 &lt;= 1 ms  p99 &lt;= 1 ms   disconnects 1  seq gaps 0  quote pulls 1</tspan></text>
+<text x="14" y="251"><tspan fill="#d8dee9">  23:37:12 {&quot;event&quot;: &quot;test_request_sent&quot;, &quot;silent_s&quot;: 0.75}</tspan></text>
+<text x="14" y="268"><tspan fill="#d8dee9">  23:37:12 {&quot;event&quot;: &quot;heartbeat_timeout&quot;, &quot;silent_s&quot;: 1.502}</tspan></text>
+<text x="14" y="285"><tspan fill="#d8dee9">  23:37:12 {&quot;event&quot;: &quot;session_down&quot;, &quot;reason&quot;: &quot;heartbeat timeout: gateway stopped responding&quot;, &quot;pending_acks&quot;: 11}</tspan></text>
+<text x="14" y="302"><tspan fill="#d8dee9">  23:37:13 {&quot;event&quot;: &quot;connected&quot;, &quot;gateway&quot;: &quot;127.0.0.1:40663&quot;, &quot;next_out&quot;: 491}</tspan></text>
+<text x="14" y="319"></text>
+<text x="14" y="336"><tspan fill="#d8dee9">recent feed events:</tspan></text>
+<text x="14" y="353"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;line_up&quot;, &quot;line&quot;: &quot;A&quot;}</tspan></text>
+<text x="14" y="370"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;line_up&quot;, &quot;line&quot;: &quot;B&quot;}</tspan></text>
+<text x="14" y="387"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 86618, &quot;count&quot;: 5000, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="404"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 91618, &quot;count&quot;: 5000, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="421"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 96618, &quot;count&quot;: 5000, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="438"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 101618, &quot;count&quot;: 5000, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="455"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 106618, &quot;count&quot;: 4982, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="472"><tspan fill="#d8dee9">  23:37:09 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 86618, &quot;end&quot;: 111599, &quot;ms&quot;: 436.002}</tspan></text>
+</g></svg>

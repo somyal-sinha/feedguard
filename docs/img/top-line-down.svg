@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="948" height="439" viewBox="0 0 948 439">
+<rect width="100%" height="100%" rx="8" fill="#1e222a"/>
+<rect width="100%" height="26" rx="8" fill="#2c313c"/><rect y="18" width="100%" height="8" fill="#2c313c"/>
+<circle cx="16" cy="13" r="5" fill="#ff5f56"/><circle cx="32" cy="13" r="5" fill="#ffbd2e"/><circle cx="48" cy="13" r="5" fill="#27c93f"/>
+<text x="474.0" y="17" fill="#9aa3b2" font-family="monospace" font-size="12" text-anchor="middle">feedguard top - line B down, 3% loss on line A</text>
+<g font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13" xml:space="preserve">
+<text x="14" y="47"><tspan fill="#d8dee9">FeedGuard  23:37:03  status </tspan><tspan fill="#f5c542" font-weight="bold">DEGRADED</tspan></text>
+<text x="14" y="64"><tspan fill="#d8dee9">  ! running on a single line (A): no redundancy</tspan></text>
+<text x="14" y="81"><tspan fill="#d8dee9">next_seq 55820  missing 0  msgs/s 0  orders 8510</tspan></text>
+<text x="14" y="98"><tspan fill="#d8dee9">  line A: UP   last pkt 0.003s  won 52,381  p99 latency &lt;= 1000 us</tspan></text>
+<text x="14" y="115"><tspan fill="#d8dee9">  line B: DOWN  last pkt 1.922s  won 43  p99 latency &lt;= 2500 us</tspan></text>
+<text x="14" y="132"><tspan fill="#d8dee9">gaps: detected 40  healed by other line 0  recovered 40  (p50 5 ms, p99 100 ms)</tspan></text>
+<text x="14" y="149"><tspan fill="#d8dee9">retransmit: 40 requests, 3395 msgs   snapshots: 0   book errors: 0</tspan></text>
+<text x="14" y="166"></text>
+<text x="14" y="183"><tspan fill="#d8dee9">ORDER SESSION  status </tspan><tspan fill="#5fd068" font-weight="bold">OK</tspan><tspan fill="#d8dee9">  session ACTIVE  seq out/in 201/279</tspan></text>
+<text x="14" y="200"><tspan fill="#d8dee9">orders 137  acks 137  rejects 0  fills 78  cancels 62  open 40  pending acks 0</tspan></text>
+<text x="14" y="217"><tspan fill="#d8dee9">ack latency p50 &lt;= 1 ms  p99 &lt;= 1 ms   disconnects 0  seq gaps 0  quote pulls 0</tspan></text>
+<text x="14" y="234"><tspan fill="#d8dee9">  23:36:58 {&quot;event&quot;: &quot;connected&quot;, &quot;gateway&quot;: &quot;127.0.0.1:40663&quot;, &quot;next_out&quot;: 2}</tspan></text>
+<text x="14" y="251"><tspan fill="#d8dee9">  23:36:58 {&quot;event&quot;: &quot;logon&quot;, &quot;next_in&quot;: 2, &quot;next_out&quot;: 2}</tspan></text>
+<text x="14" y="268"></text>
+<text x="14" y="285"><tspan fill="#d8dee9">recent feed events:</tspan></text>
+<text x="14" y="302"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 53694, &quot;count&quot;: 26, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="319"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 53694, &quot;end&quot;: 53719, &quot;ms&quot;: 4.747}</tspan></text>
+<text x="14" y="336"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 54180, &quot;count&quot;: 12, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="353"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 54180, &quot;end&quot;: 54191, &quot;ms&quot;: 4.363}</tspan></text>
+<text x="14" y="370"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 55475, &quot;count&quot;: 12, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="387"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 55475, &quot;end&quot;: 55486, &quot;ms&quot;: 4.323}</tspan></text>
+<text x="14" y="404"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;retransmit_request&quot;, &quot;start&quot;: 55758, &quot;count&quot;: 12, &quot;attempt&quot;: 1}</tspan></text>
+<text x="14" y="421"><tspan fill="#d8dee9">  23:37:03 {&quot;event&quot;: &quot;gap_recovered&quot;, &quot;start&quot;: 55758, &quot;end&quot;: 55769, &quot;ms&quot;: 4.309}</tspan></text>
+</g></svg>
