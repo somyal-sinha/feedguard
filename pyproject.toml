@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "feedguard"
-version = "0.1.0"
-description = "Market-data feed handler with A/B line arbitration, gap recovery, and trading-ops monitoring"
+version = "0.2.0"
+description = "Market-data feed handler and FIX order-entry monitor with gap recovery, kill switch and trading-ops tooling"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []

@@ -1,3 +1,3 @@
-"""FeedGuard: market-data feed handler with A/B line arbitration, gap recovery and ops monitoring."""
+"""FeedGuard: market-data feed handler and FIX order-entry monitor with gap recovery and ops tooling."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

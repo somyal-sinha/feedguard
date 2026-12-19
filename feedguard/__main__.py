@@ -1,4 +1,4 @@
-"""Command line: python -m feedguard {exchange,handler,chaos,verify,top} ..."""
+"""Command line: python -m feedguard {exchange,handler,gateway,oms,chaos,gwchaos,verify,verify-orders,top} ..."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,9 @@ import time
 import urllib.request
 
 from .exchange import Exchange, ExchangeConfig
+from .gateway import Gateway, GatewayConfig
 from .handler import FeedHandler, HandlerConfig
+from .oms import Oms, OmsConfig
 
 
 def hostport(s: str) -> tuple[str, int]:
@@ -55,6 +57,66 @@ def cmd_handler(a) -> int:
     run_until_signal(h.stop)
     t.join(2)
     return 0
+
+
+def cmd_gateway(a) -> int:
+    gw = Gateway(GatewayConfig(listen=hostport(a.listen), control=hostport(a.control), comp_id=a.comp_id,
+                               throttle_per_s=a.throttle, fill_prob=a.fill_prob))
+    gw.start()
+    run_until_signal(gw.stop)
+    return 0
+
+
+def cmd_oms(a) -> int:
+    o = Oms(OmsConfig(gateway=hostport(a.gateway), comp_id=a.comp_id, target=a.target, heartbeat=a.heartbeat,
+                      http=hostport(a.http), handler=None if a.handler == "none" else a.handler, rate=a.rate,
+                      max_open=a.max_open))
+    t = threading.Thread(target=o.run, name="oms", daemon=True)
+    t.start()
+    run_until_signal(o.stop)
+    t.join(2)
+    return 0
+
+
+def cmd_gwchaos(a) -> int:
+    q = {
+        "drop": {"drop_connection": 1},
+        "silence": {"silence_s": a.seconds},
+        "lose": {"lose_next": a.n},
+        "seqgap": {"seq_gap": a.n},
+        "rejects": {"reject_rate": a.rate},
+        "slowack": {"ack_delay_ms": a.ms},
+        "refuse-logon": {"reject_logon": 1},
+        "allow-logon": {"reject_logon": 0},
+    }.get(a.action)
+    if a.action == "clear":
+        url = f"http://{a.control}/clear"
+    elif a.action == "status":
+        url = f"http://{a.control}/status"
+    else:
+        url = f"http://{a.control}/fault?" + "&".join(f"{k}={v}" for k, v in q.items())
+    print(json.dumps(http_json(url), indent=1))
+    return 0
+
+
+def cmd_verify_orders(a) -> int:
+    """Pauses quoting, waits for every order to be acknowledged, and compares the OMS's view of each
+    order (status + filled quantity) with the gateway's."""
+    http_json(f"http://{a.oms}/pause?on=1")
+    try:
+        deadline = time.monotonic() + a.timeout
+        while True:
+            time.sleep(0.3)  # let in-flight fills/cancels land
+            o = http_json(f"http://{a.oms}/orders")
+            g = http_json(f"http://{a.control}/orders?comp={a.comp_id}")
+            if (o["pending"] == 0 and o["digest"] == g["digest"]) or time.monotonic() > deadline:
+                break
+    finally:
+        if not a.keep_paused:
+            http_json(f"http://{a.oms}/pause?on=0")
+    ok = o["pending"] == 0 and o["digest"] == g["digest"]
+    print(json.dumps({"result": "MATCH" if ok else "MISMATCH", "gateway": g, "oms": o}, indent=1))
+    return 0 if ok else 1
 
 
 def cmd_chaos(a) -> int:
@@ -138,7 +200,28 @@ def cmd_top(a) -> int:
                    f"recovered {g['recovered']}  (p50 {s['recovery_ms_p50']} ms, p99 {s['recovery_ms_p99']} ms)")
         out.append(f"retransmit: {s['retransmit']['requests']} requests, {s['retransmit']['msgs']} msgs   "
                    f"snapshots: {s['snapshots']['applied']}   book errors: {s['book_errors']}")
-        out.append("recent events:")
+        if a.oms:
+            try:
+                o = http_json(f"http://{a.oms}/status")
+                oh = o["health"]
+                oc = {"OK": "32", "DEGRADED": "33", "DOWN": "31"}[oh["status"]]
+                out.append("")
+                out.append(f"ORDER SESSION  status \033[1;{oc}m{oh['status']}\033[0m  session {oh['session']}  "
+                           f"seq out/in {o['session']['next_out']}/{o['session']['next_in']}")
+                for p_ in oh["problems"]:
+                    out.append(f"  ! {p_}")
+                rej = sum(o["rejects"].values())
+                out.append(f"orders {o['orders_sent']:,}  acks {o['acks']:,}  rejects {rej:,}  fills {o['fills']:,}  "
+                           f"cancels {o['cancels']:,}  open {oh['open_orders']}  pending acks {oh['pending_acks']}")
+                out.append(f"ack latency p50 <= {o['ack_ms_p50']} ms  p99 <= {o['ack_ms_p99']} ms   "
+                           f"disconnects {o['disconnects']}  seq gaps {o['session']['gaps']}  "
+                           f"quote pulls {o['quote_pulls']}")
+                for e in http_json(f"http://{a.oms}/events?n=4"):
+                    out.append("  " + time.strftime("%H:%M:%S", time.localtime(e.pop("ts"))) + " " + json.dumps(e))
+            except OSError as e:
+                out.append(f"ORDER SESSION  oms {a.oms} unreachable: {e}")
+        out.append("")
+        out.append("recent feed events:")
         for e in ev[-8:]:
             out.append("  " + time.strftime("%H:%M:%S", time.localtime(e.pop("ts"))) + " " + json.dumps(e))
         print("\n".join(out), flush=True)
@@ -192,9 +275,47 @@ def main(argv=None) -> int:
 
     t = sub.add_parser("top", help="live terminal dashboard for a handler")
     t.add_argument("--handler", default="127.0.0.1:9101")
+    t.add_argument("--oms", default="127.0.0.1:9102", help="order manager to show (empty to hide)")
     t.add_argument("--interval", type=float, default=1.0)
     t.add_argument("--once", action="store_true")
     t.set_defaults(fn=cmd_top)
+
+    g = sub.add_parser("gateway", help="run the exchange order-entry gateway (FIX acceptor)")
+    g.add_argument("--listen", default="127.0.0.1:30300")
+    g.add_argument("--control", default="127.0.0.1:30400", help="HTTP fault-injection/control API")
+    g.add_argument("--comp-id", default="FGGW")
+    g.add_argument("--throttle", type=int, default=200, help="max new orders per second per session")
+    g.add_argument("--fill-prob", type=float, default=0.4)
+    g.set_defaults(fn=cmd_gateway)
+
+    o = sub.add_parser("oms", help="run the order manager / quoting client (FIX initiator)")
+    o.add_argument("--gateway", default="127.0.0.1:30300")
+    o.add_argument("--comp-id", default="TRADER1")
+    o.add_argument("--target", default="FGGW")
+    o.add_argument("--heartbeat", type=float, default=1.0)
+    o.add_argument("--http", default="127.0.0.1:9102")
+    o.add_argument("--handler", default="127.0.0.1:9101", help="feed handler for prices/trust, or 'none'")
+    o.add_argument("--rate", type=float, default=20.0, help="new orders per second")
+    o.add_argument("--max-open", type=int, default=40)
+    o.set_defaults(fn=cmd_oms)
+
+    gc = sub.add_parser("gwchaos", help="inject faults into the running gateway")
+    gc.add_argument("action", choices=["drop", "silence", "lose", "seqgap", "rejects", "slowack", "refuse-logon",
+                                       "allow-logon", "clear", "status"])
+    gc.add_argument("--seconds", type=float, default=3.0)
+    gc.add_argument("--n", type=int, default=5, help="messages for lose/seqgap")
+    gc.add_argument("--rate", type=float, default=0.5, help="reject probability")
+    gc.add_argument("--ms", type=float, default=200.0, help="ack delay")
+    gc.add_argument("--control", default="127.0.0.1:30400")
+    gc.set_defaults(fn=cmd_gwchaos)
+
+    vo = sub.add_parser("verify-orders", help="check that the OMS and gateway agree on every order")
+    vo.add_argument("--oms", default="127.0.0.1:9102")
+    vo.add_argument("--control", default="127.0.0.1:30400")
+    vo.add_argument("--comp-id", default="TRADER1")
+    vo.add_argument("--timeout", type=float, default=8.0)
+    vo.add_argument("--keep-paused", action="store_true")
+    vo.set_defaults(fn=cmd_verify_orders)
 
     a = ap.parse_args(argv)
     logging.basicConfig(level=a.log_level.upper(), format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")

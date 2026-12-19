@@ -38,7 +38,8 @@ def wait_for(fn, timeout=10.0, interval=0.05):
 
 
 class Cluster:
-    def __init__(self, rate=5000, window=200_000, start_handler=True, log_dir=None, log_level="WARNING"):
+    def __init__(self, rate=5000, window=200_000, start_handler=True, log_dir=None, log_level="WARNING",
+                 orders=False, order_rate=40, heartbeat=0.5):
         self.log_dir, self.log_level = log_dir, log_level
         r = random.Random()
         g = f"239.{r.randint(20, 250)}.{r.randint(0, 255)}"
@@ -55,6 +56,15 @@ class Cluster:
         self.handler_args = ["handler", *common, "--http", self.http, "--stale-after", "0.6"]
         if start_handler:
             self.start_handler()
+        if orders:
+            self.gw_fix = f"127.0.0.1:{free_port()}"
+            self.gw_control = f"127.0.0.1:{free_port()}"
+            self.oms_http = f"127.0.0.1:{free_port()}"
+            self.gateway = self._spawn(["gateway", "--listen", self.gw_fix, "--control", self.gw_control])
+            wait_for(lambda: get(f"http://{self.gw_control}/status"))
+            self.oms = self._spawn(["oms", "--gateway", self.gw_fix, "--http", self.oms_http, "--handler", self.http,
+                                    "--rate", str(order_rate), "--heartbeat", str(heartbeat)])
+            wait_for(lambda: self.oms_health()["status"] == "OK")
 
     def _spawn(self, args):
         # Logs go to a file (or nowhere): an unread pipe would eventually block the child.
@@ -72,6 +82,30 @@ class Cluster:
 
     def fault(self, **q):
         return get(f"http://{self.control}/fault?" + "&".join(f"{k}={v}" for k, v in q.items()))
+
+    def gw(self, **q):
+        return get(f"http://{self.gw_control}/fault?" + "&".join(f"{k}={v}" for k, v in q.items()))
+
+    def gw_status(self):
+        return get(f"http://{self.gw_control}/status")
+
+    def oms_status(self):
+        return get(f"http://{self.oms_http}/status")
+
+    def oms_events(self, n=200):
+        return get(f"http://{self.oms_http}/events?n={n}")
+
+    def oms_health(self):
+        try:
+            return get(f"http://{self.oms_http}/health")
+        except urllib.error.HTTPError as e:
+            return json.loads(e.read())
+
+    def verify_orders(self):
+        out = subprocess.run([sys.executable, "-m", "feedguard", "verify-orders", "--oms", self.oms_http,
+                              "--control", self.gw_control, "--timeout", "10"], cwd=ROOT, capture_output=True,
+                             text=True, timeout=40)
+        return out.returncode, json.loads(out.stdout)
 
     def exchange_status(self):
         return get(f"http://{self.control}/status")
